@@ -1,0 +1,512 @@
+basePath: /
+definitions:
+  common.Result:
+    properties:
+      code:
+        type: string
+      data: {}
+      msg:
+        type: string
+    type: object
+  model.ConversationVO:
+    properties:
+      id:
+        type: string
+      kind:
+        type: string
+      name:
+        type: string
+      ownerId:
+        type: string
+    type: object
+  model.DirectForm:
+    properties:
+      peerId:
+        type: string
+    required:
+    - peerId
+    type: object
+  model.GroupForm:
+    properties:
+      memberIds:
+        items:
+          type: string
+        maxItems: 99
+        minItems: 1
+        type: array
+      name:
+        maxLength: 100
+        type: string
+    required:
+    - memberIds
+    - name
+    type: object
+  model.HistoryVO:
+    properties:
+      hasMore:
+        type: boolean
+      list:
+        items:
+          $ref: '#/definitions/model.MessageVO'
+        type: array
+      nextCursor:
+        type: string
+    type: object
+  model.LoginForm:
+    properties:
+      password:
+        maxLength: 72
+        type: string
+      username:
+        maxLength: 32
+        minLength: 3
+        type: string
+    required:
+    - password
+    - username
+    type: object
+  model.LoginVO:
+    properties:
+      accessToken:
+        type: string
+      tokenType:
+        type: string
+      user:
+        $ref: '#/definitions/model.UserVO'
+    type: object
+  model.MembersForm:
+    properties:
+      userIds:
+        items:
+          type: string
+        maxItems: 99
+        minItems: 1
+        type: array
+    required:
+    - userIds
+    type: object
+  model.MessageForm:
+    properties:
+      clientId:
+        maxLength: 64
+        minLength: 1
+        type: string
+      content:
+        maxLength: 2000
+        type: string
+    required:
+    - clientId
+    - content
+    type: object
+  model.MessageVO:
+    properties:
+      clientId:
+        type: string
+      content:
+        type: string
+      conversationId:
+        type: string
+      createTime:
+        type: string
+      id:
+        type: string
+      senderId:
+        type: string
+    type: object
+  model.RegisterForm:
+    properties:
+      nickname:
+        maxLength: 50
+        type: string
+      password:
+        maxLength: 72
+        minLength: 8
+        type: string
+      username:
+        maxLength: 32
+        minLength: 3
+        type: string
+    required:
+    - nickname
+    - password
+    - username
+    type: object
+  model.TicketVO:
+    properties:
+      expiresIn:
+        type: integer
+      ticket:
+        type: string
+    type: object
+  model.UserVO:
+    properties:
+      id:
+        type: string
+      nickname:
+        type: string
+      username:
+        type: string
+    type: object
+info:
+  contact: {}
+  description: Gin 分层后端基础框架。
+  title: Base API
+  version: "1.0"
+paths:
+  /api/v1/auth/login:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: 登录信息
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/model.LoginForm'
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.Result'
+            - properties:
+                data:
+                  $ref: '#/definitions/model.LoginVO'
+              type: object
+      summary: 用户登录
+      tags:
+      - 01.账户接口
+  /api/v1/auth/me:
+    get:
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.Result'
+            - properties:
+                data:
+                  $ref: '#/definitions/model.UserVO'
+              type: object
+      security:
+      - BearerAuth: []
+      summary: 获取当前用户
+      tags:
+      - 01.账户接口
+  /api/v1/auth/register:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: 注册信息
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/model.RegisterForm'
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.Result'
+            - properties:
+                data:
+                  $ref: '#/definitions/model.UserVO'
+              type: object
+      summary: 注册聊天账户
+      tags:
+      - 01.账户接口
+  /api/v1/chat/conversations:
+    get:
+      parameters:
+      - in: query
+        maximum: 1000000
+        minimum: 1
+        name: pageNum
+        type: integer
+      - in: query
+        maximum: 100
+        minimum: 1
+        name: pageSize
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/common.Result'
+      security:
+      - BearerAuth: []
+      summary: 分页查询本人会话
+      tags:
+      - 03.聊天接口
+  /api/v1/chat/conversations/{conversationId}/members:
+    get:
+      parameters:
+      - description: 会话 ID
+        in: path
+        name: conversationId
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/common.Result'
+      security:
+      - BearerAuth: []
+      summary: 查询会话成员
+      tags:
+      - 03.聊天接口
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: 会话 ID
+        in: path
+        name: conversationId
+        required: true
+        type: string
+      - description: 成员列表
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/model.MembersForm'
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/common.Result'
+      security:
+      - BearerAuth: []
+      summary: 邀请群成员
+      tags:
+      - 03.聊天接口
+  /api/v1/chat/conversations/{conversationId}/members/me:
+    delete:
+      parameters:
+      - description: 会话 ID
+        in: path
+        name: conversationId
+        required: true
+        type: string
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/common.Result'
+      security:
+      - BearerAuth: []
+      summary: 退出群聊
+      tags:
+      - 03.聊天接口
+  /api/v1/chat/conversations/{conversationId}/messages:
+    get:
+      parameters:
+      - description: 会话 ID
+        in: path
+        name: conversationId
+        required: true
+        type: string
+      - in: query
+        minimum: 0
+        name: afterId
+        type: integer
+      - in: query
+        minimum: 0
+        name: beforeId
+        type: integer
+      - in: query
+        maximum: 100
+        minimum: 1
+        name: limit
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.Result'
+            - properties:
+                data:
+                  $ref: '#/definitions/model.HistoryVO'
+              type: object
+      security:
+      - BearerAuth: []
+      summary: 查询历史或补拉新消息
+      tags:
+      - 03.聊天接口
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: 会话 ID
+        in: path
+        name: conversationId
+        required: true
+        type: string
+      - description: 消息
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/model.MessageForm'
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.Result'
+            - properties:
+                data:
+                  $ref: '#/definitions/model.MessageVO'
+              type: object
+      security:
+      - BearerAuth: []
+      summary: 发送文本消息
+      tags:
+      - 03.聊天接口
+  /api/v1/chat/direct-conversations:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: 请求参数
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/model.DirectForm'
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.Result'
+            - properties:
+                data:
+                  $ref: '#/definitions/model.ConversationVO'
+              type: object
+      security:
+      - BearerAuth: []
+      summary: 创建或复用单聊
+      tags:
+      - 03.聊天接口
+  /api/v1/chat/group-conversations:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: 请求参数
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/model.GroupForm'
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.Result'
+            - properties:
+                data:
+                  $ref: '#/definitions/model.ConversationVO'
+              type: object
+      security:
+      - BearerAuth: []
+      summary: 创建群聊
+      tags:
+      - 03.聊天接口
+  /api/v1/chat/users:
+    get:
+      parameters:
+      - in: query
+        maxLength: 50
+        name: keyword
+        type: string
+      - in: query
+        maximum: 1000000
+        minimum: 1
+        name: pageNum
+        type: integer
+      - in: query
+        maximum: 100
+        minimum: 1
+        name: pageSize
+        type: integer
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/common.Result'
+      security:
+      - BearerAuth: []
+      summary: 分页查询聊天用户
+      tags:
+      - 03.聊天接口
+  /api/v1/chat/ws:
+    get:
+      parameters:
+      - description: 30 秒有效且仅能使用一次的凭证
+        in: query
+        name: ticket
+        required: true
+        type: string
+      responses:
+        "101":
+          description: WebSocket 升级成功
+          schema:
+            type: string
+      summary: 建立 WebSocket 连接
+      tags:
+      - 03.聊天接口
+  /api/v1/chat/ws-tickets:
+    post:
+      responses:
+        "200":
+          description: OK
+          schema:
+            allOf:
+            - $ref: '#/definitions/common.Result'
+            - properties:
+                data:
+                  $ref: '#/definitions/model.TicketVO'
+              type: object
+      security:
+      - BearerAuth: []
+      summary: 获取 WebSocket 一次性凭证
+      tags:
+      - 03.聊天接口
+  /healthz:
+    get:
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/common.Result'
+      summary: 存活检查
+      tags:
+      - 00.运行状态
+  /readyz:
+    get:
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/common.Result'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/common.Result'
+      summary: 就绪检查
+      tags:
+      - 00.运行状态
+securityDefinitions:
+  BearerAuth:
+    in: header
+    name: Authorization
+    type: apiKey
+swagger: "2.0"
